@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org).
 
-## [1.12.0] - xx-xx-xx
+## [1.12.0] - 2026-12-01
 
  - Tighten Parquet output types for field conversion
  - CSV output of integer-valued conversions now matches Parquet (e.g. RSRP of 0 is written as `0` rather than `-0`)
