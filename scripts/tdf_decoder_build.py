@@ -607,7 +607,8 @@ def decoders_gen(tdf_defs, output):
                     offset = integral_decimal(c.get("c", 0))
 
                     if scale == 0:
-                        func = f"({offset} as {out_type})"
+                        # Raw value must still be consumed from the cursor
+                        func = f"{{ {func}; {offset} as {out_type} }}"
                     else:
                         func = f"({func} as {work_type})"
                         if scale != 1:
@@ -625,12 +626,12 @@ def decoders_gen(tdf_defs, output):
                     val = c["m"]
                     if val == 0:
                         func += " * 0.0"
-                        return func
-                    inverse_ratio = (1 / val).as_integer_ratio()
-                    if inverse_ratio[1] == 1:
-                        func += f" / {inverse_ratio[0]}.0"
                     else:
-                        func += f" * {float_format(c['m'])}"
+                        inverse_ratio = (1 / val).as_integer_ratio()
+                        if inverse_ratio[1] == 1:
+                            func += f" / {inverse_ratio[0]}.0"
+                        else:
+                            func += f" * {float_format(c['m'])}"
                 if "c" in c and c["c"] != 0:
                     func += f" + {float_format(c['c'])}"
         return func
