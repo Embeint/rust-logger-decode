@@ -82,6 +82,18 @@ def rust_str(value):
     return json.dumps(value)
 
 
+# Rust keywords that can be escaped as raw identifiers (crate, self, Self
+# and super cannot be)
+RUST_KEYWORDS = {
+    "as", "async", "await", "break", "const", "continue", "dyn", "else",
+    "enum", "extern", "false", "fn", "for", "if", "impl", "in", "let", "loop",
+    "match", "mod", "move", "mut", "pub", "ref", "return",
+    "static", "struct", "trait", "true", "type", "unsafe", "use",
+    "where", "while", "abstract", "become", "box", "do", "final", "gen", "macro",
+    "override", "priv", "try", "typeof", "unsized", "virtual", "yield",
+}
+
+
 def arrow_name(name):
     name = re.sub(r"\W", "_", name)
     if not name or name[0].isdigit():
@@ -549,8 +561,11 @@ def decoders_gen(tdf_defs, output):
     def rust_pascal(value):
         return "".join(part.capitalize() for part in re.split(r"\W|_", value) if part)
 
-    def rust_field_ident(path):
-        return arrow_name("_".join(path))
+    def rust_field_ident(path, suffix=""):
+        ident = arrow_name("_".join(path)) + suffix
+        if ident in RUST_KEYWORDS:
+            ident = f"r#{ident}"
+        return ident
 
     def primitive_read_expr(field):
         t = rust_type[field["type"]]
@@ -717,7 +732,7 @@ def decoders_gen(tdf_defs, output):
         elif kind == "fixed_list":
             model_storage_fields(model["child"], out)
         elif kind == "list":
-            out.append((rust_field_ident(model["path"]) + "_offsets", "Vec<i32>"))
+            out.append((rust_field_ident(model["path"], "_offsets"), "Vec<i32>"))
             model_storage_fields(model["child"], out)
         elif kind == "struct":
             for child in model["children"]:
@@ -742,7 +757,7 @@ def decoders_gen(tdf_defs, output):
         elif kind == "fixed_list":
             model_init_fields(model["child"], out, f"{capacity} * {model['num']}")
         elif kind == "list":
-            out.append(f"{rust_field_ident(model['path'])}_offsets: vec![0]")
+            out.append(f"{rust_field_ident(model['path'], '_offsets')}: vec![0]")
             model_init_fields(model["child"], out, capacity)
         elif kind == "struct":
             for child in model["children"]:
@@ -780,7 +795,7 @@ def decoders_gen(tdf_defs, output):
             out.extend([f"        {line}" for line in child_lines])
             out.append("    }")
             out.append(
-                f"    self.{rust_field_ident(model['path'])}_offsets.push(*self.{rust_field_ident(model['path'])}_offsets.last().unwrap() + item_count as i32);"
+                f"    self.{rust_field_ident(model['path'], '_offsets')}.push(*self.{rust_field_ident(model['path'], '_offsets')}.last().unwrap() + item_count as i32);"
             )
             out.append("}")
         elif kind == "struct":
@@ -814,7 +829,7 @@ def decoders_gen(tdf_defs, output):
             )
         if kind == "list":
             child = model_finish_expr(model["child"])
-            offsets = rust_field_ident(model["path"]) + "_offsets"
+            offsets = rust_field_ident(model["path"], "_offsets")
             return (
                 "{\n"
                 f"            let offsets = std::mem::replace(&mut self.{offsets}, vec![0]);\n"
