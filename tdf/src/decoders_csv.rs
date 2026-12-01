@@ -200,6 +200,15 @@ pub fn tdf_fields(tdf_id: &u16) -> Vec<&'static str> {
         60 => vec!["left", "right"],
         61 => vec!["key", "value"],
         62 => vec!["pressure"],
+        63 => vec!["enabled"],
+        64 => vec!["type"],
+        65 => vec!["type", "duration_s"],
+        66 => vec!["code", "name"],
+        67 => vec!["time_fix", "location_fix", "num_sv", "p_dop"],
+        68 => vec!["voltage_mv", "power_uw"],
+        69 => vec!["duration", "energy_uwh"],
+        70 => vec!["temperature"],
+        71 => vec!["illuminance"],
         _ => vec!["unknown"],
     }
 }
@@ -1002,6 +1011,61 @@ pub fn tdf_write_csv(
             );
         }
         62 => {
+            write!(
+                out,
+                "{}",
+                cursor.read_u32::<LittleEndian>()? as f64 / 1000.0
+            )?;
+        }
+        63 => {
+            write_int(out, cursor.read_u8()?);
+        }
+        64 => {
+            write_int(out, cursor.read_u8()?);
+        }
+        65 => {
+            write_int(out, cursor.read_u8()?);
+            out.push(b',');
+            write_int(out, cursor.read_u32::<LittleEndian>()?);
+        }
+        66 => {
+            write!(out, "{}", cursor.read_u8()? as f64 / -1.0)?;
+            out.push(b',');
+            out.extend_from_slice(
+                tdf_field_read_string_to_str(cursor, cursor_start, 0, size)?.as_bytes(),
+            );
+        }
+        67 => {
+            write_int(out, cursor.read_u16::<LittleEndian>()?);
+            out.push(b',');
+            write_int(out, cursor.read_u16::<LittleEndian>()?);
+            out.push(b',');
+            write_int(out, cursor.read_u8()?);
+            out.push(b',');
+            write!(out, "{}", cursor.read_u16::<LittleEndian>()? as f64 / 100.0)?;
+        }
+        68 => {
+            write_int(out, cursor.read_u16::<LittleEndian>()?);
+            out.push(b',');
+            write!(
+                out,
+                "{}",
+                cursor.read_u32::<LittleEndian>()? as f64 / 1000.0
+            )?;
+        }
+        69 => {
+            write!(out, "{}", cursor.read_u16::<LittleEndian>()? as f64 * 2.)?;
+            out.push(b',');
+            write!(
+                out,
+                "{}",
+                cursor.read_u32::<LittleEndian>()? as f64 / 1000.0
+            )?;
+        }
+        70 => {
+            write!(out, "{}", cursor.read_i16::<LittleEndian>()? as f64 / 100.0)?;
+        }
+        71 => {
             write!(
                 out,
                 "{}",

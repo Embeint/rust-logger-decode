@@ -63,6 +63,15 @@ pub fn tdf_name(tdf_id: &u16) -> String {
         60 => String::from("PCM_16BIT_CHAN_DUAL"),
         61 => String::from("KVS_VALUE_CHANGED"),
         62 => String::from("AMBIENT_PRESSURE"),
+        63 => String::from("LTE_CONTROL"),
+        64 => String::from("LTE_SLEEP_ENTER"),
+        65 => String::from("LTE_SLEEP_EXIT"),
+        66 => String::from("DEVICE_INIT_ERROR"),
+        67 => String::from("GNSS_FIX_INFO_V2"),
+        68 => String::from("ENERGY_HARVESTER_STATE"),
+        69 => String::from("ENERGY_HARVESTER_ACCUMULATED"),
+        70 => String::from("STORAGE_TEMPERATURE"),
+        71 => String::from("AMBIENT_LIGHT"),
         _ => format!("{}", tdf_id),
     }
 }

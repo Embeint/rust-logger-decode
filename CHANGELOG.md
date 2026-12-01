@@ -16,6 +16,7 @@ This project adheres to [Semantic Versioning](https://semver.org).
  - Parquet decoding is approximately 3-4x faster, with identical data
     - Output files are approximately 5% smaller
     - Merging output files is now almost as fast as skipping the merge step
+ - Update TDF definitions
 
 ## [1.11.0] - 2026-06-30
 
