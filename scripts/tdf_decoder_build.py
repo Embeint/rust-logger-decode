@@ -172,6 +172,48 @@ def integer_type_after_conversion(field):
     return types[1] if types is not None else None
 
 
+def conversion_expr(raw_expr, field):
+    """Apply the `m` and `c` conversion of `field` to `raw_expr`"""
+    conv = field["conversion"]
+
+    if types := integer_conversion_types(field):
+        work_type, out_type = types
+        scale = integral_decimal(conv.get("m", 1))
+        offset = integral_decimal(conv.get("c", 0))
+
+        if scale == 0:
+            # Raw value must still be consumed from the cursor
+            return f"{{ {raw_expr}; {offset} as {out_type} }}"
+        expr = f"({raw_expr} as {work_type})"
+        if scale != 1:
+            expr += f" * {scale}"
+        if offset > 0:
+            expr += f" + {offset}"
+        elif offset < 0:
+            expr += f" - {-offset}"
+        if work_type != out_type:
+            expr = f"({expr}) as {out_type}"
+        return expr
+
+    expr = f"{raw_expr} as f64"
+    if "m" in conv and conv["m"] != 1:
+        val = conv["m"]
+        if val == 0:
+            expr += " * 0.0"
+        else:
+            inverse_ratio = (1 / val).as_integer_ratio()
+            # If number can be represented as a whole number division, use that
+            # instead for numerical stability (/ 10) is better than (* 0.1) as
+            # the former can be represented without loss of precision.
+            if inverse_ratio[1] == 1:
+                expr += f" / {inverse_ratio[0]}.0"
+            else:
+                expr += f" * {float_format(val)}"
+    if "c" in conv and conv["c"] != 0:
+        expr += f" + {float_format(conv['c'])}"
+    return expr
+
+
 def arrow_scalar_type(field):
     c_type = field["type"]
     conv = field.get("conversion", {})
@@ -325,19 +367,7 @@ def decoders_gen(tdf_defs, output):
                 func = f"cursor.read_{t}::<{e}>()?"
 
             if "m" in c or "c" in c:
-                func += " as f64"
-                if "m" in c and c["m"] != 0:
-                    val = c["m"]
-                    inverse_ratio = (1 / val).as_integer_ratio()
-                    # If number can be represented as a whole number division, use that
-                    # instead for numerical stability (/ 10) is better than (* 0.1) as
-                    # the former can be represented without loss of precision.
-                    if inverse_ratio[1] == 1:
-                        func += f" / {inverse_ratio[0]}.0"
-                    else:
-                        func += f" * {float_format(c['m'])}"
-                if "c" in c and c["c"] != 0:
-                    func += f" + {float_format(c['c'])}"
+                func = conversion_expr(func, field)
 
         n = field["name"]
         if name_prefix is not None:
@@ -601,39 +631,7 @@ def decoders_gen(tdf_defs, output):
                 func = f"cursor.read_{t_name}::<{e}>()?"
 
             if "m" in c or "c" in c:
-                if types := integer_conversion_types(field):
-                    work_type, out_type = types
-                    scale = integral_decimal(c.get("m", 1))
-                    offset = integral_decimal(c.get("c", 0))
-
-                    if scale == 0:
-                        # Raw value must still be consumed from the cursor
-                        func = f"{{ {func}; {offset} as {out_type} }}"
-                    else:
-                        func = f"({func} as {work_type})"
-                        if scale != 1:
-                            func += f" * {scale}"
-                        if offset > 0:
-                            func += f" + {offset}"
-                        elif offset < 0:
-                            func += f" - {-offset}"
-                        if work_type != out_type:
-                            func = f"({func}) as {out_type}"
-                    return func
-
-                func += " as f64"
-                if "m" in c and c["m"] != 1:
-                    val = c["m"]
-                    if val == 0:
-                        func += " * 0.0"
-                    else:
-                        inverse_ratio = (1 / val).as_integer_ratio()
-                        if inverse_ratio[1] == 1:
-                            func += f" / {inverse_ratio[0]}.0"
-                        else:
-                            func += f" * {float_format(c['m'])}"
-                if "c" in c and c["c"] != 0:
-                    func += f" + {float_format(c['c'])}"
+                func = conversion_expr(func, field)
         return func
 
     def field_byte_size(field):

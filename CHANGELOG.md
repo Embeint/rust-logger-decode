@@ -7,6 +7,7 @@ This project adheres to [Semantic Versioning](https://semver.org).
 ## [1.12.0] - xx-xx-xx
 
  - Tighten Parquet output types for field conversion
+ - CSV output of integer-valued conversions now matches Parquet (e.g. RSRP of 0 is written as `0` rather than `-0`)
  - Fix decoding minimally sized last TDF
  - Zero length index arrays are now rejected by the decoder
  - Relative timestamps without a preceding absolute timestamp are now rejected
