@@ -141,7 +141,7 @@ def raw_integer_range(field):
     return integer_range.get(field["type"])
 
 
-def integer_type_after_conversion(field):
+def integer_conversion_types(field):
     value_range = raw_integer_range(field)
     if value_range is None:
         return None
@@ -154,7 +154,22 @@ def integer_type_after_conversion(field):
 
     min_val, max_val = value_range
     converted = (min_val * m + c, max_val * m + c)
-    return integer_type_for_range(min(converted), max(converted))
+    out_type = integer_type_for_range(min(converted), max(converted))
+    if out_type is None:
+        return None
+
+    # The arithmetic is performed in a type that can hold the raw value,
+    # the scaled intermediate and the final result without overflow.
+    values = (min_val, max_val, min_val * m, max_val * m) + converted
+    work_type = integer_type_for_range(min(values), max(values))
+    if work_type is None:
+        return None
+    return (work_type, out_type)
+
+
+def integer_type_after_conversion(field):
+    types = integer_conversion_types(field)
+    return types[1] if types is not None else None
 
 
 def arrow_scalar_type(field):
@@ -586,21 +601,23 @@ def decoders_gen(tdf_defs, output):
                 func = f"cursor.read_{t_name}::<{e}>()?"
 
             if "m" in c or "c" in c:
-                int_type = integer_type_after_conversion(field)
-                if int_type is not None:
+                if types := integer_conversion_types(field):
+                    work_type, out_type = types
                     scale = integral_decimal(c.get("m", 1))
                     offset = integral_decimal(c.get("c", 0))
 
                     if scale == 0:
-                        func = f"({offset} as {int_type})"
+                        func = f"({offset} as {out_type})"
                     else:
-                        func = f"({func} as {int_type})"
+                        func = f"({func} as {work_type})"
                         if scale != 1:
                             func += f" * {scale}"
                         if offset > 0:
                             func += f" + {offset}"
                         elif offset < 0:
                             func += f" - {-offset}"
+                        if work_type != out_type:
+                            func = f"({func}) as {out_type}"
                     return func
 
                 func += " as f64"
