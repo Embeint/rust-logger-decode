@@ -622,7 +622,7 @@ pub fn tdf_write_csv(
             out.push(b',');
             write_int(out, cursor.read_u8()?);
             out.push(b',');
-            write!(out, "{}", cursor.read_u8()? as f64 / -1.0)?;
+            write_int(out, (cursor.read_u8()? as i16) * -1);
             out.push(b',');
             write_int(out, cursor.read_i8()?);
         }
@@ -729,7 +729,7 @@ pub fn tdf_write_csv(
                 out.push(b',');
                 write_int(out, cursor.read_u32::<LittleEndian>()?);
                 out.push(b',');
-                write!(out, "{}", cursor.read_u8()? as f64 / -1.0)?;
+                write_int(out, (cursor.read_u8()? as i16) * -1);
                 out.push(b',');
                 write_int(out, cursor.read_i8()?);
                 out.push(b',');
@@ -748,7 +748,7 @@ pub fn tdf_write_csv(
                 out.push(b',');
                 write_int(out, cursor.read_u32::<LittleEndian>()?);
                 out.push(b',');
-                write!(out, "{}", cursor.read_u8()? as f64 / -1.0)?;
+                write_int(out, (cursor.read_u8()? as i16) * -1);
                 out.push(b',');
                 write_int(out, cursor.read_i8()?);
                 out.push(b',');
@@ -762,7 +762,7 @@ pub fn tdf_write_csv(
                     cursor.read_u16::<LittleEndian>()? as f64 / 1000.0
                 )?;
                 out.push(b',');
-                write!(out, "{}", cursor.read_u8()? as f64 / -1.0)?;
+                write_int(out, (cursor.read_u8()? as i16) * -1);
                 out.push(b',');
                 write_int(out, cursor.read_i8()?);
                 for _ in 1..item_count {
@@ -777,7 +777,7 @@ pub fn tdf_write_csv(
                         cursor.read_u16::<LittleEndian>()? as f64 / 1000.0
                     )?;
                     out.push(b',');
-                    write!(out, "{}", cursor.read_u8()? as f64 / -1.0)?;
+                    write_int(out, (cursor.read_u8()? as i16) * -1);
                     out.push(b',');
                     write_int(out, cursor.read_i8()?);
                 }
@@ -1029,7 +1029,7 @@ pub fn tdf_write_csv(
             write_int(out, cursor.read_u32::<LittleEndian>()?);
         }
         66 => {
-            write!(out, "{}", cursor.read_u8()? as f64 / -1.0)?;
+            write_int(out, (cursor.read_u8()? as i16) * -1);
             out.push(b',');
             out.extend_from_slice(
                 tdf_field_read_string_to_str(cursor, cursor_start, 0, size)?.as_bytes(),
@@ -1054,7 +1054,7 @@ pub fn tdf_write_csv(
             )?;
         }
         69 => {
-            write!(out, "{}", cursor.read_u16::<LittleEndian>()? as f64 * 2.)?;
+            write_int(out, (cursor.read_u16::<LittleEndian>()? as u32) * 2);
             out.push(b',');
             write!(
                 out,
