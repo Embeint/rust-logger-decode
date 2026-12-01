@@ -139,6 +139,23 @@ pub fn tdf_parquet_schemas() -> Vec<(u16, &'static str, SchemaRef)> {
         (60, "PCM_16BIT_CHAN_DUAL", tdf_parquet_schema(60).unwrap()),
         (61, "KVS_VALUE_CHANGED", tdf_parquet_schema(61).unwrap()),
         (62, "AMBIENT_PRESSURE", tdf_parquet_schema(62).unwrap()),
+        (63, "LTE_CONTROL", tdf_parquet_schema(63).unwrap()),
+        (64, "LTE_SLEEP_ENTER", tdf_parquet_schema(64).unwrap()),
+        (65, "LTE_SLEEP_EXIT", tdf_parquet_schema(65).unwrap()),
+        (66, "DEVICE_INIT_ERROR", tdf_parquet_schema(66).unwrap()),
+        (67, "GNSS_FIX_INFO_V2", tdf_parquet_schema(67).unwrap()),
+        (
+            68,
+            "ENERGY_HARVESTER_STATE",
+            tdf_parquet_schema(68).unwrap(),
+        ),
+        (
+            69,
+            "ENERGY_HARVESTER_ACCUMULATED",
+            tdf_parquet_schema(69).unwrap(),
+        ),
+        (70, "STORAGE_TEMPERATURE", tdf_parquet_schema(70).unwrap()),
+        (71, "AMBIENT_LIGHT", tdf_parquet_schema(71).unwrap()),
     ]
 }
 
@@ -205,6 +222,15 @@ pub fn tdf_parquet_has_schema(tdf_id: u16) -> bool {
         60 => true,
         61 => true,
         62 => true,
+        63 => true,
+        64 => true,
+        65 => true,
+        66 => true,
+        67 => true,
+        68 => true,
+        69 => true,
+        70 => true,
+        71 => true,
         _ => false,
     }
 }
@@ -815,6 +841,58 @@ pub fn tdf_parquet_schema(tdf_id: u16) -> Option<SchemaRef> {
             sample_idx_field(),
             Field::new("pressure", DataType::Float64, false),
         ]))),
+        63 => Some(Arc::new(Schema::new(vec![
+            timestamp_field(),
+            sample_idx_field(),
+            Field::new("enabled", DataType::UInt8, false),
+        ]))),
+        64 => Some(Arc::new(Schema::new(vec![
+            timestamp_field(),
+            sample_idx_field(),
+            Field::new("type", DataType::UInt8, false),
+        ]))),
+        65 => Some(Arc::new(Schema::new(vec![
+            timestamp_field(),
+            sample_idx_field(),
+            Field::new("type", DataType::UInt8, false),
+            Field::new("duration_s", DataType::UInt32, false),
+        ]))),
+        66 => Some(Arc::new(Schema::new(vec![
+            timestamp_field(),
+            sample_idx_field(),
+            Field::new("code", DataType::Int16, false),
+            Field::new("name", DataType::Utf8, false),
+        ]))),
+        67 => Some(Arc::new(Schema::new(vec![
+            timestamp_field(),
+            sample_idx_field(),
+            Field::new("time_fix", DataType::UInt16, false),
+            Field::new("location_fix", DataType::UInt16, false),
+            Field::new("num_sv", DataType::UInt8, false),
+            Field::new("p_dop", DataType::Float64, false),
+        ]))),
+        68 => Some(Arc::new(Schema::new(vec![
+            timestamp_field(),
+            sample_idx_field(),
+            Field::new("voltage_mv", DataType::UInt16, false),
+            Field::new("power_uw", DataType::Float64, false),
+        ]))),
+        69 => Some(Arc::new(Schema::new(vec![
+            timestamp_field(),
+            sample_idx_field(),
+            Field::new("duration", DataType::UInt32, false),
+            Field::new("energy_uwh", DataType::Float64, false),
+        ]))),
+        70 => Some(Arc::new(Schema::new(vec![
+            timestamp_field(),
+            sample_idx_field(),
+            Field::new("temperature", DataType::Float64, false),
+        ]))),
+        71 => Some(Arc::new(Schema::new(vec![
+            timestamp_field(),
+            sample_idx_field(),
+            Field::new("illuminance", DataType::Float64, false),
+        ]))),
         _ => None,
     }
 }
@@ -1004,6 +1082,33 @@ pub fn tdf_parquet_builder(tdf_id: u16, capacity: usize) -> Option<TdfParquetBat
         62 => Some(TdfParquetBatchBuilder::Tdf62AmbientPressure(
             Tdf62AmbientPressureBuilder::new(capacity),
         )),
+        63 => Some(TdfParquetBatchBuilder::Tdf63LteControl(
+            Tdf63LteControlBuilder::new(capacity),
+        )),
+        64 => Some(TdfParquetBatchBuilder::Tdf64LteSleepEnter(
+            Tdf64LteSleepEnterBuilder::new(capacity),
+        )),
+        65 => Some(TdfParquetBatchBuilder::Tdf65LteSleepExit(
+            Tdf65LteSleepExitBuilder::new(capacity),
+        )),
+        66 => Some(TdfParquetBatchBuilder::Tdf66DeviceInitError(
+            Tdf66DeviceInitErrorBuilder::new(capacity),
+        )),
+        67 => Some(TdfParquetBatchBuilder::Tdf67GnssFixInfoV2(
+            Tdf67GnssFixInfoV2Builder::new(capacity),
+        )),
+        68 => Some(TdfParquetBatchBuilder::Tdf68EnergyHarvesterState(
+            Tdf68EnergyHarvesterStateBuilder::new(capacity),
+        )),
+        69 => Some(TdfParquetBatchBuilder::Tdf69EnergyHarvesterAccumulated(
+            Tdf69EnergyHarvesterAccumulatedBuilder::new(capacity),
+        )),
+        70 => Some(TdfParquetBatchBuilder::Tdf70StorageTemperature(
+            Tdf70StorageTemperatureBuilder::new(capacity),
+        )),
+        71 => Some(TdfParquetBatchBuilder::Tdf71AmbientLight(
+            Tdf71AmbientLightBuilder::new(capacity),
+        )),
         _ => None,
     }
 }
@@ -1076,6 +1181,15 @@ pub enum TdfParquetBatchBuilder {
     Tdf60Pcm16bitChanDual(Tdf60Pcm16bitChanDualBuilder),
     Tdf61KvsValueChanged(Tdf61KvsValueChangedBuilder),
     Tdf62AmbientPressure(Tdf62AmbientPressureBuilder),
+    Tdf63LteControl(Tdf63LteControlBuilder),
+    Tdf64LteSleepEnter(Tdf64LteSleepEnterBuilder),
+    Tdf65LteSleepExit(Tdf65LteSleepExitBuilder),
+    Tdf66DeviceInitError(Tdf66DeviceInitErrorBuilder),
+    Tdf67GnssFixInfoV2(Tdf67GnssFixInfoV2Builder),
+    Tdf68EnergyHarvesterState(Tdf68EnergyHarvesterStateBuilder),
+    Tdf69EnergyHarvesterAccumulated(Tdf69EnergyHarvesterAccumulatedBuilder),
+    Tdf70StorageTemperature(Tdf70StorageTemperatureBuilder),
+    Tdf71AmbientLight(Tdf71AmbientLightBuilder),
 }
 
 impl TdfParquetBatchBuilder {
@@ -1142,6 +1256,15 @@ impl TdfParquetBatchBuilder {
             Self::Tdf60Pcm16bitChanDual(builder) => builder.schema(),
             Self::Tdf61KvsValueChanged(builder) => builder.schema(),
             Self::Tdf62AmbientPressure(builder) => builder.schema(),
+            Self::Tdf63LteControl(builder) => builder.schema(),
+            Self::Tdf64LteSleepEnter(builder) => builder.schema(),
+            Self::Tdf65LteSleepExit(builder) => builder.schema(),
+            Self::Tdf66DeviceInitError(builder) => builder.schema(),
+            Self::Tdf67GnssFixInfoV2(builder) => builder.schema(),
+            Self::Tdf68EnergyHarvesterState(builder) => builder.schema(),
+            Self::Tdf69EnergyHarvesterAccumulated(builder) => builder.schema(),
+            Self::Tdf70StorageTemperature(builder) => builder.schema(),
+            Self::Tdf71AmbientLight(builder) => builder.schema(),
         }
     }
 
@@ -1208,6 +1331,15 @@ impl TdfParquetBatchBuilder {
             Self::Tdf60Pcm16bitChanDual(builder) => builder.rows(),
             Self::Tdf61KvsValueChanged(builder) => builder.rows(),
             Self::Tdf62AmbientPressure(builder) => builder.rows(),
+            Self::Tdf63LteControl(builder) => builder.rows(),
+            Self::Tdf64LteSleepEnter(builder) => builder.rows(),
+            Self::Tdf65LteSleepExit(builder) => builder.rows(),
+            Self::Tdf66DeviceInitError(builder) => builder.rows(),
+            Self::Tdf67GnssFixInfoV2(builder) => builder.rows(),
+            Self::Tdf68EnergyHarvesterState(builder) => builder.rows(),
+            Self::Tdf69EnergyHarvesterAccumulated(builder) => builder.rows(),
+            Self::Tdf70StorageTemperature(builder) => builder.rows(),
+            Self::Tdf71AmbientLight(builder) => builder.rows(),
         }
     }
 
@@ -1279,6 +1411,15 @@ impl TdfParquetBatchBuilder {
             Self::Tdf60Pcm16bitChanDual(builder) => builder.append(meta, size, cursor),
             Self::Tdf61KvsValueChanged(builder) => builder.append(meta, size, cursor),
             Self::Tdf62AmbientPressure(builder) => builder.append(meta, size, cursor),
+            Self::Tdf63LteControl(builder) => builder.append(meta, size, cursor),
+            Self::Tdf64LteSleepEnter(builder) => builder.append(meta, size, cursor),
+            Self::Tdf65LteSleepExit(builder) => builder.append(meta, size, cursor),
+            Self::Tdf66DeviceInitError(builder) => builder.append(meta, size, cursor),
+            Self::Tdf67GnssFixInfoV2(builder) => builder.append(meta, size, cursor),
+            Self::Tdf68EnergyHarvesterState(builder) => builder.append(meta, size, cursor),
+            Self::Tdf69EnergyHarvesterAccumulated(builder) => builder.append(meta, size, cursor),
+            Self::Tdf70StorageTemperature(builder) => builder.append(meta, size, cursor),
+            Self::Tdf71AmbientLight(builder) => builder.append(meta, size, cursor),
         }
     }
 
@@ -1345,6 +1486,15 @@ impl TdfParquetBatchBuilder {
             Self::Tdf60Pcm16bitChanDual(builder) => builder.finish_batch(),
             Self::Tdf61KvsValueChanged(builder) => builder.finish_batch(),
             Self::Tdf62AmbientPressure(builder) => builder.finish_batch(),
+            Self::Tdf63LteControl(builder) => builder.finish_batch(),
+            Self::Tdf64LteSleepEnter(builder) => builder.finish_batch(),
+            Self::Tdf65LteSleepExit(builder) => builder.finish_batch(),
+            Self::Tdf66DeviceInitError(builder) => builder.finish_batch(),
+            Self::Tdf67GnssFixInfoV2(builder) => builder.finish_batch(),
+            Self::Tdf68EnergyHarvesterState(builder) => builder.finish_batch(),
+            Self::Tdf69EnergyHarvesterAccumulated(builder) => builder.finish_batch(),
+            Self::Tdf70StorageTemperature(builder) => builder.finish_batch(),
+            Self::Tdf71AmbientLight(builder) => builder.finish_batch(),
         }
     }
 }
@@ -5654,6 +5804,524 @@ impl Tdf62AmbientPressureBuilder {
             ) as ArrayRef,
             Arc::new(UInt16Array::from(std::mem::take(&mut self.row_sample_idx))) as ArrayRef,
             Arc::new(Float64Array::from(std::mem::take(&mut self.pressure))) as ArrayRef,
+        ];
+
+        RecordBatch::try_new(schema, columns)
+    }
+}
+
+pub struct Tdf63LteControlBuilder {
+    row_timestamp: Vec<Option<i64>>,
+    row_sample_idx: Vec<Option<u16>>,
+    enabled: Vec<u8>,
+}
+
+impl Tdf63LteControlBuilder {
+    pub fn new(capacity: usize) -> Self {
+        Self {
+            row_timestamp: Vec::with_capacity(capacity),
+            row_sample_idx: Vec::with_capacity(capacity),
+            enabled: Vec::with_capacity(capacity),
+        }
+    }
+
+    pub fn schema(&self) -> SchemaRef {
+        tdf_parquet_schema(63).unwrap()
+    }
+
+    pub fn rows(&self) -> usize {
+        self.row_timestamp.len()
+    }
+
+    pub fn append(
+        &mut self,
+        meta: TdfParquetRowMeta,
+        size: u8,
+        cursor: &mut Cursor<&[u8]>,
+    ) -> Result<()> {
+        let cursor_start = cursor.position();
+
+        self.row_timestamp.push(meta.time_unix_micros);
+        self.row_sample_idx.push(meta.sample_idx);
+        self.enabled.push(cursor.read_u8()?);
+
+        finish_tdf_read(cursor, cursor_start, size)
+    }
+
+    pub fn finish_batch(&mut self) -> std::result::Result<RecordBatch, ArrowError> {
+        let schema = self.schema();
+        let columns = vec![
+            Arc::new(
+                TimestampMicrosecondArray::from(std::mem::take(&mut self.row_timestamp))
+                    .with_timezone("+00:00"),
+            ) as ArrayRef,
+            Arc::new(UInt16Array::from(std::mem::take(&mut self.row_sample_idx))) as ArrayRef,
+            Arc::new(UInt8Array::from(std::mem::take(&mut self.enabled))) as ArrayRef,
+        ];
+
+        RecordBatch::try_new(schema, columns)
+    }
+}
+
+pub struct Tdf64LteSleepEnterBuilder {
+    row_timestamp: Vec<Option<i64>>,
+    row_sample_idx: Vec<Option<u16>>,
+    r#type: Vec<u8>,
+}
+
+impl Tdf64LteSleepEnterBuilder {
+    pub fn new(capacity: usize) -> Self {
+        Self {
+            row_timestamp: Vec::with_capacity(capacity),
+            row_sample_idx: Vec::with_capacity(capacity),
+            r#type: Vec::with_capacity(capacity),
+        }
+    }
+
+    pub fn schema(&self) -> SchemaRef {
+        tdf_parquet_schema(64).unwrap()
+    }
+
+    pub fn rows(&self) -> usize {
+        self.row_timestamp.len()
+    }
+
+    pub fn append(
+        &mut self,
+        meta: TdfParquetRowMeta,
+        size: u8,
+        cursor: &mut Cursor<&[u8]>,
+    ) -> Result<()> {
+        let cursor_start = cursor.position();
+
+        self.row_timestamp.push(meta.time_unix_micros);
+        self.row_sample_idx.push(meta.sample_idx);
+        self.r#type.push(cursor.read_u8()?);
+
+        finish_tdf_read(cursor, cursor_start, size)
+    }
+
+    pub fn finish_batch(&mut self) -> std::result::Result<RecordBatch, ArrowError> {
+        let schema = self.schema();
+        let columns = vec![
+            Arc::new(
+                TimestampMicrosecondArray::from(std::mem::take(&mut self.row_timestamp))
+                    .with_timezone("+00:00"),
+            ) as ArrayRef,
+            Arc::new(UInt16Array::from(std::mem::take(&mut self.row_sample_idx))) as ArrayRef,
+            Arc::new(UInt8Array::from(std::mem::take(&mut self.r#type))) as ArrayRef,
+        ];
+
+        RecordBatch::try_new(schema, columns)
+    }
+}
+
+pub struct Tdf65LteSleepExitBuilder {
+    row_timestamp: Vec<Option<i64>>,
+    row_sample_idx: Vec<Option<u16>>,
+    r#type: Vec<u8>,
+    duration_s: Vec<u32>,
+}
+
+impl Tdf65LteSleepExitBuilder {
+    pub fn new(capacity: usize) -> Self {
+        Self {
+            row_timestamp: Vec::with_capacity(capacity),
+            row_sample_idx: Vec::with_capacity(capacity),
+            r#type: Vec::with_capacity(capacity),
+            duration_s: Vec::with_capacity(capacity),
+        }
+    }
+
+    pub fn schema(&self) -> SchemaRef {
+        tdf_parquet_schema(65).unwrap()
+    }
+
+    pub fn rows(&self) -> usize {
+        self.row_timestamp.len()
+    }
+
+    pub fn append(
+        &mut self,
+        meta: TdfParquetRowMeta,
+        size: u8,
+        cursor: &mut Cursor<&[u8]>,
+    ) -> Result<()> {
+        let cursor_start = cursor.position();
+
+        self.row_timestamp.push(meta.time_unix_micros);
+        self.row_sample_idx.push(meta.sample_idx);
+        self.r#type.push(cursor.read_u8()?);
+        self.duration_s.push(cursor.read_u32::<LittleEndian>()?);
+
+        finish_tdf_read(cursor, cursor_start, size)
+    }
+
+    pub fn finish_batch(&mut self) -> std::result::Result<RecordBatch, ArrowError> {
+        let schema = self.schema();
+        let columns = vec![
+            Arc::new(
+                TimestampMicrosecondArray::from(std::mem::take(&mut self.row_timestamp))
+                    .with_timezone("+00:00"),
+            ) as ArrayRef,
+            Arc::new(UInt16Array::from(std::mem::take(&mut self.row_sample_idx))) as ArrayRef,
+            Arc::new(UInt8Array::from(std::mem::take(&mut self.r#type))) as ArrayRef,
+            Arc::new(UInt32Array::from(std::mem::take(&mut self.duration_s))) as ArrayRef,
+        ];
+
+        RecordBatch::try_new(schema, columns)
+    }
+}
+
+pub struct Tdf66DeviceInitErrorBuilder {
+    row_timestamp: Vec<Option<i64>>,
+    row_sample_idx: Vec<Option<u16>>,
+    code: Vec<i16>,
+    name: Vec<String>,
+}
+
+impl Tdf66DeviceInitErrorBuilder {
+    pub fn new(capacity: usize) -> Self {
+        Self {
+            row_timestamp: Vec::with_capacity(capacity),
+            row_sample_idx: Vec::with_capacity(capacity),
+            code: Vec::with_capacity(capacity),
+            name: Vec::with_capacity(capacity),
+        }
+    }
+
+    pub fn schema(&self) -> SchemaRef {
+        tdf_parquet_schema(66).unwrap()
+    }
+
+    pub fn rows(&self) -> usize {
+        self.row_timestamp.len()
+    }
+
+    pub fn append(
+        &mut self,
+        meta: TdfParquetRowMeta,
+        size: u8,
+        cursor: &mut Cursor<&[u8]>,
+    ) -> Result<()> {
+        let cursor_start = cursor.position();
+
+        self.row_timestamp.push(meta.time_unix_micros);
+        self.row_sample_idx.push(meta.sample_idx);
+        self.code.push((cursor.read_u8()? as i16) * -1);
+        self.name.push(tdf_field_read_string_to_string(
+            cursor,
+            cursor_start,
+            0,
+            size,
+        )?);
+
+        finish_tdf_read(cursor, cursor_start, size)
+    }
+
+    pub fn finish_batch(&mut self) -> std::result::Result<RecordBatch, ArrowError> {
+        let schema = self.schema();
+        let columns = vec![
+            Arc::new(
+                TimestampMicrosecondArray::from(std::mem::take(&mut self.row_timestamp))
+                    .with_timezone("+00:00"),
+            ) as ArrayRef,
+            Arc::new(UInt16Array::from(std::mem::take(&mut self.row_sample_idx))) as ArrayRef,
+            Arc::new(Int16Array::from(std::mem::take(&mut self.code))) as ArrayRef,
+            Arc::new(StringArray::from_iter_values(std::mem::take(
+                &mut self.name,
+            ))) as ArrayRef,
+        ];
+
+        RecordBatch::try_new(schema, columns)
+    }
+}
+
+pub struct Tdf67GnssFixInfoV2Builder {
+    row_timestamp: Vec<Option<i64>>,
+    row_sample_idx: Vec<Option<u16>>,
+    time_fix: Vec<u16>,
+    location_fix: Vec<u16>,
+    num_sv: Vec<u8>,
+    p_dop: Vec<f64>,
+}
+
+impl Tdf67GnssFixInfoV2Builder {
+    pub fn new(capacity: usize) -> Self {
+        Self {
+            row_timestamp: Vec::with_capacity(capacity),
+            row_sample_idx: Vec::with_capacity(capacity),
+            time_fix: Vec::with_capacity(capacity),
+            location_fix: Vec::with_capacity(capacity),
+            num_sv: Vec::with_capacity(capacity),
+            p_dop: Vec::with_capacity(capacity),
+        }
+    }
+
+    pub fn schema(&self) -> SchemaRef {
+        tdf_parquet_schema(67).unwrap()
+    }
+
+    pub fn rows(&self) -> usize {
+        self.row_timestamp.len()
+    }
+
+    pub fn append(
+        &mut self,
+        meta: TdfParquetRowMeta,
+        size: u8,
+        cursor: &mut Cursor<&[u8]>,
+    ) -> Result<()> {
+        let cursor_start = cursor.position();
+
+        self.row_timestamp.push(meta.time_unix_micros);
+        self.row_sample_idx.push(meta.sample_idx);
+        self.time_fix.push(cursor.read_u16::<LittleEndian>()?);
+        self.location_fix.push(cursor.read_u16::<LittleEndian>()?);
+        self.num_sv.push(cursor.read_u8()?);
+        self.p_dop
+            .push(cursor.read_u16::<LittleEndian>()? as f64 / 100.0);
+
+        finish_tdf_read(cursor, cursor_start, size)
+    }
+
+    pub fn finish_batch(&mut self) -> std::result::Result<RecordBatch, ArrowError> {
+        let schema = self.schema();
+        let columns = vec![
+            Arc::new(
+                TimestampMicrosecondArray::from(std::mem::take(&mut self.row_timestamp))
+                    .with_timezone("+00:00"),
+            ) as ArrayRef,
+            Arc::new(UInt16Array::from(std::mem::take(&mut self.row_sample_idx))) as ArrayRef,
+            Arc::new(UInt16Array::from(std::mem::take(&mut self.time_fix))) as ArrayRef,
+            Arc::new(UInt16Array::from(std::mem::take(&mut self.location_fix))) as ArrayRef,
+            Arc::new(UInt8Array::from(std::mem::take(&mut self.num_sv))) as ArrayRef,
+            Arc::new(Float64Array::from(std::mem::take(&mut self.p_dop))) as ArrayRef,
+        ];
+
+        RecordBatch::try_new(schema, columns)
+    }
+}
+
+pub struct Tdf68EnergyHarvesterStateBuilder {
+    row_timestamp: Vec<Option<i64>>,
+    row_sample_idx: Vec<Option<u16>>,
+    voltage_mv: Vec<u16>,
+    power_uw: Vec<f64>,
+}
+
+impl Tdf68EnergyHarvesterStateBuilder {
+    pub fn new(capacity: usize) -> Self {
+        Self {
+            row_timestamp: Vec::with_capacity(capacity),
+            row_sample_idx: Vec::with_capacity(capacity),
+            voltage_mv: Vec::with_capacity(capacity),
+            power_uw: Vec::with_capacity(capacity),
+        }
+    }
+
+    pub fn schema(&self) -> SchemaRef {
+        tdf_parquet_schema(68).unwrap()
+    }
+
+    pub fn rows(&self) -> usize {
+        self.row_timestamp.len()
+    }
+
+    pub fn append(
+        &mut self,
+        meta: TdfParquetRowMeta,
+        size: u8,
+        cursor: &mut Cursor<&[u8]>,
+    ) -> Result<()> {
+        let cursor_start = cursor.position();
+
+        self.row_timestamp.push(meta.time_unix_micros);
+        self.row_sample_idx.push(meta.sample_idx);
+        self.voltage_mv.push(cursor.read_u16::<LittleEndian>()?);
+        self.power_uw
+            .push(cursor.read_u32::<LittleEndian>()? as f64 / 1000.0);
+
+        finish_tdf_read(cursor, cursor_start, size)
+    }
+
+    pub fn finish_batch(&mut self) -> std::result::Result<RecordBatch, ArrowError> {
+        let schema = self.schema();
+        let columns = vec![
+            Arc::new(
+                TimestampMicrosecondArray::from(std::mem::take(&mut self.row_timestamp))
+                    .with_timezone("+00:00"),
+            ) as ArrayRef,
+            Arc::new(UInt16Array::from(std::mem::take(&mut self.row_sample_idx))) as ArrayRef,
+            Arc::new(UInt16Array::from(std::mem::take(&mut self.voltage_mv))) as ArrayRef,
+            Arc::new(Float64Array::from(std::mem::take(&mut self.power_uw))) as ArrayRef,
+        ];
+
+        RecordBatch::try_new(schema, columns)
+    }
+}
+
+pub struct Tdf69EnergyHarvesterAccumulatedBuilder {
+    row_timestamp: Vec<Option<i64>>,
+    row_sample_idx: Vec<Option<u16>>,
+    duration: Vec<u32>,
+    energy_uwh: Vec<f64>,
+}
+
+impl Tdf69EnergyHarvesterAccumulatedBuilder {
+    pub fn new(capacity: usize) -> Self {
+        Self {
+            row_timestamp: Vec::with_capacity(capacity),
+            row_sample_idx: Vec::with_capacity(capacity),
+            duration: Vec::with_capacity(capacity),
+            energy_uwh: Vec::with_capacity(capacity),
+        }
+    }
+
+    pub fn schema(&self) -> SchemaRef {
+        tdf_parquet_schema(69).unwrap()
+    }
+
+    pub fn rows(&self) -> usize {
+        self.row_timestamp.len()
+    }
+
+    pub fn append(
+        &mut self,
+        meta: TdfParquetRowMeta,
+        size: u8,
+        cursor: &mut Cursor<&[u8]>,
+    ) -> Result<()> {
+        let cursor_start = cursor.position();
+
+        self.row_timestamp.push(meta.time_unix_micros);
+        self.row_sample_idx.push(meta.sample_idx);
+        self.duration
+            .push((cursor.read_u16::<LittleEndian>()? as u32) * 2);
+        self.energy_uwh
+            .push(cursor.read_u32::<LittleEndian>()? as f64 / 1000.0);
+
+        finish_tdf_read(cursor, cursor_start, size)
+    }
+
+    pub fn finish_batch(&mut self) -> std::result::Result<RecordBatch, ArrowError> {
+        let schema = self.schema();
+        let columns = vec![
+            Arc::new(
+                TimestampMicrosecondArray::from(std::mem::take(&mut self.row_timestamp))
+                    .with_timezone("+00:00"),
+            ) as ArrayRef,
+            Arc::new(UInt16Array::from(std::mem::take(&mut self.row_sample_idx))) as ArrayRef,
+            Arc::new(UInt32Array::from(std::mem::take(&mut self.duration))) as ArrayRef,
+            Arc::new(Float64Array::from(std::mem::take(&mut self.energy_uwh))) as ArrayRef,
+        ];
+
+        RecordBatch::try_new(schema, columns)
+    }
+}
+
+pub struct Tdf70StorageTemperatureBuilder {
+    row_timestamp: Vec<Option<i64>>,
+    row_sample_idx: Vec<Option<u16>>,
+    temperature: Vec<f64>,
+}
+
+impl Tdf70StorageTemperatureBuilder {
+    pub fn new(capacity: usize) -> Self {
+        Self {
+            row_timestamp: Vec::with_capacity(capacity),
+            row_sample_idx: Vec::with_capacity(capacity),
+            temperature: Vec::with_capacity(capacity),
+        }
+    }
+
+    pub fn schema(&self) -> SchemaRef {
+        tdf_parquet_schema(70).unwrap()
+    }
+
+    pub fn rows(&self) -> usize {
+        self.row_timestamp.len()
+    }
+
+    pub fn append(
+        &mut self,
+        meta: TdfParquetRowMeta,
+        size: u8,
+        cursor: &mut Cursor<&[u8]>,
+    ) -> Result<()> {
+        let cursor_start = cursor.position();
+
+        self.row_timestamp.push(meta.time_unix_micros);
+        self.row_sample_idx.push(meta.sample_idx);
+        self.temperature
+            .push(cursor.read_i16::<LittleEndian>()? as f64 / 100.0);
+
+        finish_tdf_read(cursor, cursor_start, size)
+    }
+
+    pub fn finish_batch(&mut self) -> std::result::Result<RecordBatch, ArrowError> {
+        let schema = self.schema();
+        let columns = vec![
+            Arc::new(
+                TimestampMicrosecondArray::from(std::mem::take(&mut self.row_timestamp))
+                    .with_timezone("+00:00"),
+            ) as ArrayRef,
+            Arc::new(UInt16Array::from(std::mem::take(&mut self.row_sample_idx))) as ArrayRef,
+            Arc::new(Float64Array::from(std::mem::take(&mut self.temperature))) as ArrayRef,
+        ];
+
+        RecordBatch::try_new(schema, columns)
+    }
+}
+
+pub struct Tdf71AmbientLightBuilder {
+    row_timestamp: Vec<Option<i64>>,
+    row_sample_idx: Vec<Option<u16>>,
+    illuminance: Vec<f64>,
+}
+
+impl Tdf71AmbientLightBuilder {
+    pub fn new(capacity: usize) -> Self {
+        Self {
+            row_timestamp: Vec::with_capacity(capacity),
+            row_sample_idx: Vec::with_capacity(capacity),
+            illuminance: Vec::with_capacity(capacity),
+        }
+    }
+
+    pub fn schema(&self) -> SchemaRef {
+        tdf_parquet_schema(71).unwrap()
+    }
+
+    pub fn rows(&self) -> usize {
+        self.row_timestamp.len()
+    }
+
+    pub fn append(
+        &mut self,
+        meta: TdfParquetRowMeta,
+        size: u8,
+        cursor: &mut Cursor<&[u8]>,
+    ) -> Result<()> {
+        let cursor_start = cursor.position();
+
+        self.row_timestamp.push(meta.time_unix_micros);
+        self.row_sample_idx.push(meta.sample_idx);
+        self.illuminance
+            .push(cursor.read_u32::<LittleEndian>()? as f64 / 1000.0);
+
+        finish_tdf_read(cursor, cursor_start, size)
+    }
+
+    pub fn finish_batch(&mut self) -> std::result::Result<RecordBatch, ArrowError> {
+        let schema = self.schema();
+        let columns = vec![
+            Arc::new(
+                TimestampMicrosecondArray::from(std::mem::take(&mut self.row_timestamp))
+                    .with_timezone("+00:00"),
+            ) as ArrayRef,
+            Arc::new(UInt16Array::from(std::mem::take(&mut self.row_sample_idx))) as ArrayRef,
+            Arc::new(Float64Array::from(std::mem::take(&mut self.illuminance))) as ArrayRef,
         ];
 
         RecordBatch::try_new(schema, columns)
