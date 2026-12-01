@@ -262,7 +262,7 @@ pub fn block_decode<T: TdfOutput>(
                     // Invalid header, remainder of block can't be trusted
                     return std::io::Result::Err(std::io::Error::new(
                         std::io::ErrorKind::InvalidData,
-                        "Time array of 0 elements",
+                        "Index array of 0 elements",
                     ));
                 }
                 array_sample_idx = Some(cursor.read_u16::<LittleEndian>()?);
